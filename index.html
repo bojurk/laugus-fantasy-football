@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laugus — Fantasy Football History</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg:#0f172a;--bg2:#1e293b;--bg3:#263347;
+      --border:#334155;--border2:#475569;
+      --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+      --gold:#f59e0b;--gold2:#fbbf24;
+      --green:#22c55e;--red:#ef4444;--blue:#3b82f6;
+    }
+    body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+
+    /* ── HEADER ── */
+    header{
+      background:linear-gradient(135deg,#0a1628 0%,#1a3a6b 50%,#0a1628 100%);
+      border-bottom:1px solid var(--border);
+      padding:28px 20px 24px;text-align:center;position:relative;overflow:hidden
+    }
+    header::before{content:'🏈';position:absolute;font-size:220px;opacity:.04;left:-30px;top:-50px;pointer-events:none}
+    header::after{content:'🏈';position:absolute;font-size:220px;opacity:.04;right:-30px;bottom:-70px;pointer-events:none}
+    .logo{font-size:clamp(26px,5vw,52px);font-weight:900;letter-spacing:-1px;
+      background:linear-gradient(135deg,#f59e0b,#fde68a,#f59e0b);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .tagline{color:var(--text2);font-size:13px;margin-top:6px;letter-spacing:.05em;text-transform:uppercase}
+
+    /* ── NAV ── */
+    nav{background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
+    nav::-webkit-scrollbar{height:3px}
+    nav::-webkit-scrollbar-thumb{background:var(--border2)}
+    .nav-inner{display:inline-flex;padding:0 12px}
+    .tab{padding:14px 18px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;
+      border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+    .tab:hover{color:var(--text)}
+    .tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+    /* ── ERA FILTER BAR ── */
+    .era-bar{
+      background:var(--bg2);border-bottom:1px solid var(--border);
+      padding:10px 16px;display:flex;align-items:center;gap:12px;
+      position:sticky;top:0;z-index:100;flex-wrap:wrap
+    }
+    .era-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+    .era-pills{display:flex;gap:6px;flex-wrap:wrap}
+    .era-pill{
+      padding:5px 14px;border-radius:20px;border:1px solid var(--border);
+      background:transparent;color:var(--text2);font-size:12px;font-weight:500;
+      cursor:pointer;transition:all .2s;white-space:nowrap
+    }
+    .era-pill:hover{border-color:var(--border2);color:var(--text)}
+    .era-pill.active{background:var(--gold);border-color:var(--gold);color:#0f172a;font-weight:700}
+    .era-desc{font-size:11px;color:var(--text3);margin-left:4px}
+
+    /* ── LAYOUT ── */
+    main{max-width:1200px;margin:0 auto;padding:24px 16px}
+    .section{display:none}
+    .section.active{display:block}
+
+    /* ── SECTION HEADER ── */
+    .sh{margin-bottom:24px}
+    .sh h2{font-size:22px;font-weight:800;margin-bottom:4px}
+    .sh p{color:var(--text2);font-size:13px}
+
+    /* ── CARDS ── */
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+    .card-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px}
+
+    /* ── STAT STRIP ── */
+    .stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+    .stat-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+    .stat-val{font-size:38px;font-weight:900;color:var(--gold);line-height:1}
+    .stat-lbl{font-size:11px;color:var(--text2);margin-top:6px;text-transform:uppercase;letter-spacing:.07em}
+    .stat-sub{font-size:13px;color:var(--text3);margin-top:3px}
+
+    /* ── GRIDS ── */
+    .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-bottom:24px}
+
+    /* ── TABLE ── */
+    .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    thead th{
+      background:#0a1628;padding:10px 14px;text-align:left;font-size:10px;
+      color:var(--text2);text-transform:uppercase;letter-spacing:.08em;
+      white-space:nowrap;cursor:pointer;user-select:none
+    }
+    thead th:hover{color:var(--text)}
+    thead th.sa::after{content:' ↑';color:var(--gold)}
+    thead th.sd::after{content:' ↓';color:var(--gold)}
+    tbody tr{border-top:1px solid var(--border);transition:background .15s}
+    tbody tr:hover{background:rgba(255,255,255,.04)}
+    tbody td{padding:10px 14px;white-space:nowrap}
+    .tr-champ{background:rgba(245,158,11,.08)!important}
+    .tr-last{background:rgba(239,68,68,.06)!important}
+
+    /* ── BADGES ── */
+    .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}
+    .b-gold{background:rgba(245,158,11,.2);color:#f59e0b}
+    .b-red{background:rgba(239,68,68,.2);color:#ef4444}
+
+    /* ── MANAGER DOT ── */
+    .mgr{display:flex;align-items:center;gap:8px}
+    .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+    /* ── TROPHY GRID ── */
+    .trophy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+    .trophy-card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+      padding:16px;text-align:center;transition:all .2s
+    }
+    .trophy-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+    .trophy-year{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:.05em}
+    .trophy-emoji{font-size:36px;margin:6px 0}
+    .trophy-name{font-size:14px;font-weight:700}
+    .trophy-rec{font-size:11px;color:var(--text2);margin-top:2px}
+
+    /* ── PODIUM ── */
+    .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:0 0 28px}
+    .pod{text-align:center;padding:14px 12px 10px;border-radius:10px 10px 0 0;min-width:90px}
+    .pod-1{background:linear-gradient(180deg,rgba(245,158,11,.25),rgba(245,158,11,.1));border:1px solid rgba(245,158,11,.4);height:140px;display:flex;flex-direction:column;justify-content:flex-end}
+    .pod-2{background:linear-gradient(180deg,rgba(148,163,184,.15),rgba(148,163,184,.05));border:1px solid rgba(148,163,184,.3);height:108px;display:flex;flex-direction:column;justify-content:flex-end}
+    .pod-3{background:linear-gradient(180deg,rgba(180,130,80,.15),rgba(180,130,80,.05));border:1px solid rgba(180,130,80,.3);height:82px;display:flex;flex-direction:column;justify-content:flex-end}
+    .pod-rank{font-size:20px;font-weight:900}
+    .pod-name{font-size:13px;font-weight:700;margin-top:2px}
+    .pod-count{font-size:11px;color:var(--text2)}
+
+    /* ── SELECT / CONTROLS ── */
+    select{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+      color:var(--text);padding:8px 14px;font-size:13px;cursor:pointer;outline:none}
+    select:focus{border-color:var(--blue)}
+    .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px}
+
+    /* ── CHART ── */
+    .chart-wrap{position:relative;height:280px}
+    .chart-wrap-lg{position:relative;height:360px}
+
+    /* ── TOGGLE PILLS (records page) ── */
+    .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+    .pill{padding:4px 12px;border-radius:20px;border:1px solid var(--border);
+      background:transparent;color:var(--text2);font-size:11px;cursor:pointer;transition:all .15s}
+    .pill:hover{border-color:var(--border2);color:var(--text)}
+    .pill.on{font-weight:700;border-color:transparent;color:#0f172a}
+
+    /* ── RECORDS ── */
+    .rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+    .rec{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px}
+    .rec-icon{font-size:28px;margin-bottom:6px}
+    .rec-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+    .rec-val{font-size:20px;font-weight:800;color:var(--gold);margin:3px 0 2px}
+    .rec-det{font-size:12px;color:var(--text2)}
+
+    /* ── WIN BAR ── */
+    .wbar{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--green),#16a34a);display:inline-block}
+
+    /* ── FOOTER ── */
+    footer{text-align:center;padding:28px;color:var(--text3);font-size:11px;border-top:1px solid var(--border);margin-top:40px}
+
+    /* ── MOBILE ── */
+    @media(max-width:600px){
+      .stat-strip{grid-template-columns:repeat(2,1fr)}
+      .trophy-grid{grid-template-columns:repeat(3,1fr)}
+      .podium{gap:4px}
+      .pod{min-width:70px;padding:10px 8px 8px}
+      .era-bar{gap:8px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LAUGUS</div>
+  <div class="tagline">Fantasy Football · Since 2008 · All-Time Records &amp; Stats</div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <div class="tab active" onclick="showTab('overview')">📊 Overview</div>
+    <div class="tab" onclick="showTab('champions')">🏆 Champions</div>
+    <div class="tab" onclick="showTab('standings')">📋 All-Time Standings</div>
+    <div class="tab" onclick="showTab('seasons')">📅 Season History</div>
+    <div class="tab" onclick="showTab('managers')">👤 Manager Stats</div>
+    <div class="tab" onclick="showTab('records')">🎖️ Records</div>
+  </div>
+</nav>
+
+<!-- ERA FILTER BAR — affects every tab -->
+<div class="era-bar">
+  <span class="era-label">Era:</span>
+  <div class="era-pills">
+    <button class="era-pill active" onclick="setEra('all')"    id="era-all">All Time</button>
+    <button class="era-pill"        onclick="setEra('legacy')" id="era-legacy">Legacy Era</button>
+    <button class="era-pill"        onclick="setEra('modern')" id="era-modern">Modern Era</button>
+  </div>
+  <span class="era-desc" id="era-desc-text">2008 – Present</span>
+</div>
+
+<main>
+
+  <!-- ═══════════════ OVERVIEW ═══════════════ -->
+  <div id="tab-overview" class="section active">
+    <div class="sh"><h2 id="ov-title">League Overview</h2><p id="ov-sub">18 seasons of dominance, heartbreak, and fantasy glory.</p></div>
+    <div class="stat-strip" id="overview-stats"></div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">🏆 Championship Count</div>
+        <div class="chart-wrap"><canvas id="champ-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💩 Last Place Count</div>
+        <div class="chart-wrap"><canvas id="last-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:24px">
+      <div class="card-title">📈 League Average Points Per Season</div>
+      <div class="chart-wrap"><canvas id="avg-pts-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🕒 Recent Champions</div>
+      <div id="recent-champs"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ CHAMPIONS ═══════════════ -->
+  <div id="tab-champions" class="section">
+    <div class="sh"><h2>Hall of Champions</h2><p id="champ-sub">Every season's winner.</p></div>
+    <div class="card" style="margin-bottom:24px">
+      <div class="card-title">🥇 Most Championships</div>
+      <div id="champ-podium"></div>
+      <div class="tbl-wrap" id="champ-leaderboard"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🏆 Season-by-Season Trophy Case</div>
+      <div class="trophy-grid" id="trophy-grid"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ STANDINGS ═══════════════ -->
+  <div id="tab-standings" class="section">
+    <div class="sh"><h2 id="std-title">All-Time Standings</h2><p id="std-sub">Career records. Click column headers to sort.</p></div>
+    <div class="card">
+      <div class="tbl-wrap" id="standings-table"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SEASONS ═══════════════ -->
+  <div id="tab-seasons" class="section">
+    <div class="sh"><h2>Season History</h2><p>Browse results year by year.</p></div>
+    <div class="controls">
+      <select id="season-select" onchange="renderSeason()"></select>
+    </div>
+    <div class="card">
+      <div class="tbl-wrap" id="season-table"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MANAGERS ═══════════════ -->
+  <div id="tab-managers" class="section">
+    <div class="sh"><h2>Manager Profiles</h2><p id="mgr-sub">Deep dive into each manager's history.</p></div>
+    <div class="controls">
+      <select id="mgr-select" onchange="renderManager()"></select>
+    </div>
+    <div id="mgr-stats-strip" class="stat-strip" style="margin-bottom:20px"></div>
+    <div class="g2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title">📈 Points For Per Season</div>
+        <div class="chart-wrap"><canvas id="mgr-pts-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📉 Finish Rank Per Season (lower = better)</div>
+        <div class="chart-wrap"><canvas id="mgr-rank-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Season-by-Season Breakdown</div>
+      <div class="tbl-wrap" id="mgr-season-table"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ RECORDS ═══════════════ -->
+  <div id="tab-records" class="section">
+    <div class="sh"><h2>Records &amp; Achievements</h2><p id="rec-sub">The best, worst, and most memorable moments.</p></div>
+    <div class="rec-grid" id="records-grid"></div>
+    <div style="margin-top:24px">
+      <div class="card">
+        <div class="card-title">📊 Win % by Season — All Managers</div>
+        <div class="pills" id="winpct-pills"></div>
+        <div class="chart-wrap-lg"><canvas id="winpct-chart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+<footer>Built with 🏈 for Laugus · Data through 2025 season</footer>
+
+<script>
+// ══════════════════════════════════════════════════
+//  RAW DATA
+// ══════════════════════════════════════════════════
+const DATA = [
+  {s:2008,m:'Joseph',w:5,l:8,t:0,p:901,r:6,ch:false,lp:false},
+  {s:2008,m:'Charlie',w:12,l:1,t:0,p:1337,r:1,ch:true,lp:false},
+  {s:2008,m:'Steve',w:8,l:5,t:0,p:1188,r:3,ch:false,lp:false},
+  {s:2008,m:'Tim',w:3,l:10,t:0,p:1023,r:9,ch:false,lp:false},
+  {s:2008,m:'T.C',w:7,l:6,t:0,p:1125,r:5,ch:false,lp:false},
+  {s:2008,m:'Tom',w:6,l:6,t:1,p:996,r:7,ch:false,lp:false},
+  {s:2009,m:'Steve',w:7,l:7,t:0,p:1325.34,r:7,ch:false,lp:false},
+  {s:2009,m:'Joseph',w:3,l:11,t:0,p:1206.44,r:11,ch:false,lp:false},
+  {s:2009,m:'Jim',w:12,l:2,t:0,p:1366.92,r:1,ch:true,lp:false},
+  {s:2009,m:'Tim',w:8,l:6,t:0,p:1267.78,r:3,ch:false,lp:false},
+  {s:2009,m:'T.C',w:11,l:3,t:0,p:1400.04,r:4,ch:false,lp:false},
+  {s:2009,m:'Tom',w:8,l:6,t:0,p:1317.42,r:2,ch:false,lp:false},
+  {s:2009,m:'Charlie',w:7,l:7,t:0,p:1226.94,r:8,ch:false,lp:false},
+  {s:2010,m:'Joseph',w:4,l:10,t:0,p:1065.08,r:11,ch:false,lp:false},
+  {s:2010,m:'Charlie',w:7,l:7,t:0,p:1172.32,r:6,ch:false,lp:false},
+  {s:2010,m:'Tim',w:8,l:6,t:0,p:1150.24,r:1,ch:true,lp:false},
+  {s:2010,m:'Steve',w:6,l:8,t:0,p:1295.88,r:9,ch:false,lp:false},
+  {s:2010,m:'Jim',w:9,l:5,t:0,p:1345.5,r:2,ch:false,lp:false},
+  {s:2010,m:'Tom',w:6,l:8,t:0,p:1221.68,r:10,ch:false,lp:false},
+  {s:2010,m:'T.C',w:11,l:3,t:0,p:1524.32,r:3,ch:false,lp:false},
+  {s:2011,m:'Joseph',w:7,l:7,t:0,p:1243.46,r:7,ch:false,lp:false},
+  {s:2011,m:'Charlie',w:5,l:9,t:0,p:1297.6,r:10,ch:false,lp:false},
+  {s:2011,m:'Tom',w:8,l:6,t:0,p:1264.66,r:6,ch:false,lp:false},
+  {s:2011,m:'Steve',w:9,l:5,t:0,p:1466.68,r:1,ch:true,lp:false},
+  {s:2011,m:'Tim',w:4,l:10,t:0,p:1155.92,r:11,ch:false,lp:false},
+  {s:2011,m:'Jim',w:11,l:3,t:0,p:1480.42,r:2,ch:false,lp:false},
+  {s:2011,m:'T.C',w:7,l:7,t:0,p:1367.26,r:8,ch:false,lp:false},
+  {s:2012,m:'Joseph',w:7,l:6,t:0,p:1124.38,r:5,ch:false,lp:false},
+  {s:2012,m:'Charlie',w:6,l:7,t:0,p:1348.32,r:1,ch:true,lp:false},
+  {s:2012,m:'T.C',w:7,l:6,t:0,p:1305.3,r:2,ch:false,lp:false},
+  {s:2012,m:'Tim',w:6,l:7,t:0,p:1210.18,r:9,ch:false,lp:false},
+  {s:2012,m:'Tom',w:5,l:8,t:0,p:1250.02,r:11,ch:false,lp:false},
+  {s:2012,m:'Corey',w:8,l:5,t:0,p:1184.16,r:6,ch:false,lp:false},
+  {s:2012,m:'Steve',w:8,l:5,t:0,p:1217.04,r:4,ch:false,lp:false},
+  {s:2012,m:'Jim',w:5,l:8,t:0,p:1119.98,r:7,ch:false,lp:false},
+  {s:2013,m:'Joseph',w:7,l:6,t:0,p:1221.1,r:7,ch:false,lp:false},
+  {s:2013,m:'Tom',w:9,l:4,t:0,p:1185.4,r:4,ch:false,lp:false},
+  {s:2013,m:'Tim',w:7,l:6,t:0,p:1290.02,r:2,ch:false,lp:false},
+  {s:2013,m:'Charlie',w:8,l:5,t:0,p:1399.82,r:6,ch:false,lp:false},
+  {s:2013,m:'Paul',w:2,l:11,t:0,p:1098.7,r:10,ch:false,lp:false},
+  {s:2013,m:'T.C',w:6,l:7,t:0,p:1325.46,r:8,ch:false,lp:false},
+  {s:2013,m:'Corey',w:7,l:6,t:0,p:1286.44,r:1,ch:true,lp:false},
+  {s:2013,m:'Brendan',w:5,l:8,t:0,p:1155.82,r:9,ch:false,lp:false},
+  {s:2013,m:'Steve',w:6,l:7,t:0,p:1093.18,r:11,ch:false,lp:false},
+  {s:2013,m:'Jim',w:4,l:9,t:0,p:1142.44,r:12,ch:false,lp:true},
+  {s:2014,m:'Joseph',w:8,l:5,t:0,p:1305,r:4,ch:false,lp:false},
+  {s:2014,m:'Paul',w:6,l:7,t:0,p:1119.52,r:12,ch:false,lp:true},
+  {s:2014,m:'T.C',w:5,l:8,t:0,p:1153.72,r:10,ch:false,lp:false},
+  {s:2014,m:'Corey',w:7,l:6,t:0,p:1266.74,r:6,ch:false,lp:false},
+  {s:2014,m:'Tom',w:6,l:7,t:0,p:1209.22,r:7,ch:false,lp:false},
+  {s:2014,m:'Tim',w:10,l:3,t:0,p:1183.32,r:1,ch:true,lp:false},
+  {s:2014,m:'Steve',w:7,l:6,t:0,p:1257.2,r:3,ch:false,lp:false},
+  {s:2014,m:'Jim',w:5,l:8,t:0,p:1197.66,r:11,ch:false,lp:false},
+  {s:2014,m:'Brendan',w:7,l:6,t:0,p:1273.14,r:2,ch:false,lp:false},
+  {s:2014,m:'Charlie',w:6,l:7,t:0,p:1340.7,r:5,ch:false,lp:false},
+  {s:2015,m:'Joseph',w:8,l:5,t:0,p:1239.58,r:3,ch:false,lp:false},
+  {s:2015,m:'Paul',w:5,l:8,t:0,p:1208.08,r:12,ch:false,lp:true},
+  {s:2015,m:'Brendan',w:8,l:5,t:0,p:1352.56,r:4,ch:false,lp:false},
+  {s:2015,m:'Charlie',w:9,l:4,t:0,p:1234.4,r:1,ch:true,lp:false},
+  {s:2015,m:'Tim',w:7,l:6,t:0,p:1324.56,r:5,ch:false,lp:false},
+  {s:2015,m:'Tom',w:4,l:9,t:0,p:1166.58,r:10,ch:false,lp:false},
+  {s:2015,m:'Steve',w:5,l:8,t:0,p:1086.08,r:11,ch:false,lp:false},
+  {s:2015,m:'Jim',w:8,l:5,t:0,p:1194.2,r:6,ch:false,lp:false},
+  {s:2015,m:'Corey',w:7,l:6,t:0,p:1203.64,r:7,ch:false,lp:false},
+  {s:2015,m:'T.C',w:9,l:4,t:0,p:1356.84,r:2,ch:false,lp:false},
+  {s:2015,m:'Andrew',w:2,l:11,t:0,p:1072.48,r:9,ch:false,lp:false},
+  {s:2016,m:'Joseph',w:8,l:5,t:0,p:1309,r:6,ch:false,lp:false},
+  {s:2016,m:'Corey',w:5,l:8,t:0,p:1191.08,r:8,ch:false,lp:false},
+  {s:2016,m:'Jim',w:4,l:9,t:0,p:1149.04,r:7,ch:false,lp:false},
+  {s:2016,m:'Charlie',w:6,l:7,t:0,p:1170.36,r:9,ch:false,lp:false},
+  {s:2016,m:'Tim',w:9,l:4,t:0,p:1341.48,r:2,ch:false,lp:false},
+  {s:2016,m:'Steve',w:10,l:3,t:0,p:1371.48,r:1,ch:true,lp:false},
+  {s:2016,m:'Paul',w:8,l:5,t:0,p:1333.32,r:3,ch:false,lp:false},
+  {s:2016,m:'T.C',w:5,l:8,t:0,p:1149.58,r:11,ch:false,lp:false},
+  {s:2016,m:'Tom',w:8,l:5,t:0,p:1306.94,r:4,ch:false,lp:false},
+  {s:2016,m:'Brendan',w:8,l:5,t:0,p:1260.84,r:5,ch:false,lp:false},
+  {s:2016,m:'Andrew',w:5,l:8,t:0,p:1189.78,r:10,ch:false,lp:false},
+  {s:2017,m:'Joseph',w:7,l:6,t:0,p:1126.8,r:1,ch:true,lp:false},
+  {s:2017,m:'Corey',w:4,l:9,t:0,p:1002.42,r:8,ch:false,lp:false},
+  {s:2017,m:'Jim',w:6,l:7,t:0,p:1129.64,r:10,ch:false,lp:false},
+  {s:2017,m:'Charlie',w:6,l:7,t:0,p:1168.08,r:2,ch:false,lp:false},
+  {s:2017,m:'Tim',w:5,l:8,t:0,p:1149.58,r:11,ch:false,lp:false},
+  {s:2017,m:'Steve',w:4,l:9,t:0,p:1112.54,r:9,ch:false,lp:false},
+  {s:2017,m:'Brendan',w:7,l:6,t:0,p:1363.18,r:6,ch:false,lp:false},
+  {s:2017,m:'Paul',w:5,l:8,t:0,p:1039.88,r:12,ch:false,lp:true},
+  {s:2017,m:'T.C',w:8,l:5,t:0,p:1155.04,r:5,ch:false,lp:false},
+  {s:2017,m:'Tom',w:8,l:5,t:0,p:1288.4,r:3,ch:false,lp:false},
+  {s:2017,m:'Andrew',w:6,l:7,t:0,p:1102.76,r:7,ch:false,lp:false},
+  {s:2018,m:'Joseph',w:6,l:7,t:0,p:1383.1,r:8,ch:false,lp:false},
+  {s:2018,m:'Corey',w:5,l:8,t:0,p:1418.84,r:11,ch:false,lp:false},
+  {s:2018,m:'Jim',w:10,l:3,t:0,p:1673.1,r:2,ch:false,lp:false},
+  {s:2018,m:'Charlie',w:8,l:5,t:0,p:1588.92,r:5,ch:false,lp:false},
+  {s:2018,m:'Tim',w:4,l:9,t:0,p:1344.26,r:12,ch:false,lp:true},
+  {s:2018,m:'Steve',w:9,l:4,t:0,p:1404.4,r:6,ch:false,lp:false},
+  {s:2018,m:'Brendan',w:7,l:6,t:0,p:1559.62,r:3,ch:false,lp:false},
+  {s:2018,m:'Paul',w:5,l:8,t:0,p:1444.1,r:7,ch:false,lp:false},
+  {s:2018,m:'T.C',w:8,l:5,t:0,p:1437.82,r:4,ch:false,lp:false},
+  {s:2018,m:'Tom',w:9,l:4,t:0,p:1493.6,r:1,ch:true,lp:false},
+  {s:2018,m:'Andrew',w:3,l:10,t:0,p:1334.5,r:10,ch:false,lp:false},
+  {s:2019,m:'Joseph',w:6,l:7,t:0,p:1350.66,r:7,ch:false,lp:false},
+  {s:2019,m:'Corey',w:8,l:5,t:0,p:1309.14,r:2,ch:false,lp:false},
+  {s:2019,m:'Jim',w:5,l:8,t:0,p:1349.76,r:8,ch:false,lp:false},
+  {s:2019,m:'Charlie',w:4,l:9,t:0,p:1204.14,r:11,ch:false,lp:false},
+  {s:2019,m:'Tim',w:8,l:5,t:0,p:1348.08,r:6,ch:false,lp:false},
+  {s:2019,m:'Steve',w:6,l:7,t:0,p:1427.34,r:9,ch:false,lp:false},
+  {s:2019,m:'Brendan',w:7,l:6,t:0,p:1398.4,r:1,ch:true,lp:false},
+  {s:2019,m:'Paul',w:5,l:8,t:0,p:1207.14,r:12,ch:false,lp:true},
+  {s:2019,m:'T.C',w:6,l:7,t:0,p:1443.1,r:10,ch:false,lp:false},
+  {s:2019,m:'Tom',w:8,l:5,t:0,p:1451.98,r:3,ch:false,lp:false},
+  {s:2019,m:'Andrew',w:7,l:6,t:0,p:1453.14,r:5,ch:false,lp:false},
+  {s:2020,m:'Joseph',w:8,l:5,t:0,p:1534.06,r:2,ch:false,lp:false},
+  {s:2020,m:'Corey',w:5,l:8,t:0,p:1359.38,r:10,ch:false,lp:false},
+  {s:2020,m:'Jim',w:6,l:7,t:0,p:1288,r:8,ch:false,lp:false},
+  {s:2020,m:'Charlie',w:8,l:5,t:0,p:1395.72,r:6,ch:false,lp:false},
+  {s:2020,m:'Tim',w:3,l:10,t:0,p:1139.82,r:11,ch:false,lp:false},
+  {s:2020,m:'Steve',w:9,l:4,t:0,p:1403.94,r:4,ch:false,lp:false},
+  {s:2020,m:'Brendan',w:4,l:9,t:0,p:1321.9,r:12,ch:false,lp:true},
+  {s:2020,m:'Paul',w:9,l:4,t:0,p:1539.7,r:1,ch:true,lp:false},
+  {s:2020,m:'T.C',w:8,l:5,t:0,p:1415.32,r:5,ch:false,lp:false},
+  {s:2020,m:'Tom',w:8,l:5,t:0,p:1483.1,r:3,ch:false,lp:false},
+  {s:2020,m:'Andrew',w:5,l:8,t:0,p:1464.44,r:9,ch:false,lp:false},
+  {s:2020,m:'Mastro',w:5,l:8,t:0,p:1387.3,r:7,ch:false,lp:false},
+  {s:2021,m:'Joseph',w:5,l:9,t:0,p:1465.54,r:7,ch:false,lp:false},
+  {s:2021,m:'Tom',w:5,l:9,t:0,p:1444.88,r:11,ch:false,lp:false},
+  {s:2021,m:'Jim',w:8,l:6,t:0,p:1566.38,r:5,ch:false,lp:false},
+  {s:2021,m:'Charlie',w:7,l:7,t:0,p:1682.84,r:1,ch:true,lp:false},
+  {s:2021,m:'Tim',w:9,l:5,t:0,p:1537.8,r:6,ch:false,lp:false},
+  {s:2021,m:'Corey',w:11,l:3,t:0,p:1587.84,r:2,ch:false,lp:false},
+  {s:2021,m:'Steve',w:5,l:9,t:0,p:1339.72,r:8,ch:false,lp:false},
+  {s:2021,m:'Brendan',w:6,l:8,t:0,p:1334.3,r:12,ch:false,lp:true},
+  {s:2021,m:'Paul',w:6,l:8,t:0,p:1390.98,r:10,ch:false,lp:false},
+  {s:2021,m:'Andrew',w:9,l:5,t:0,p:1634.64,r:4,ch:false,lp:false},
+  {s:2021,m:'T.C',w:7,l:7,t:0,p:1640.36,r:3,ch:false,lp:false},
+  {s:2021,m:'Mastro',w:6,l:8,t:0,p:1380.42,r:9,ch:false,lp:false},
+  {s:2022,m:'Joseph',w:7,l:7,t:0,p:1457.44,r:1,ch:true,lp:false},
+  {s:2022,m:'Tom',w:7,l:7,t:0,p:1399.4,r:6,ch:false,lp:false},
+  {s:2022,m:'Jim',w:9,l:5,t:0,p:1468.66,r:5,ch:false,lp:false},
+  {s:2022,m:'Charlie',w:5,l:9,t:0,p:1287.5,r:11,ch:false,lp:false},
+  {s:2022,m:'Tim',w:11,l:3,t:0,p:1744.14,r:3,ch:false,lp:false},
+  {s:2022,m:'Corey',w:5,l:9,t:0,p:1375.44,r:12,ch:false,lp:true},
+  {s:2022,m:'Steve',w:11,l:3,t:0,p:1438.98,r:4,ch:false,lp:false},
+  {s:2022,m:'Brendan',w:5,l:9,t:0,p:1429.3,r:10,ch:false,lp:false},
+  {s:2022,m:'Paul',w:4,l:10,t:0,p:1400.56,r:9,ch:false,lp:false},
+  {s:2022,m:'Andrew',w:10,l:4,t:0,p:1643.94,r:2,ch:false,lp:false},
+  {s:2022,m:'T.C',w:6,l:8,t:0,p:1394.58,r:7,ch:false,lp:false},
+  {s:2022,m:'Mastro',w:4,l:10,t:0,p:1434.24,r:8,ch:false,lp:false},
+  {s:2023,m:'Joseph',w:6,l:8,t:0,p:1353.12,r:11,ch:false,lp:false},
+  {s:2023,m:'Steve',w:7,l:7,t:0,p:1384.54,r:7,ch:false,lp:false},
+  {s:2023,m:'Brendan',w:8,l:6,t:0,p:1453.9,r:1,ch:true,lp:false},
+  {s:2023,m:'Charlie',w:8,l:6,t:0,p:1651.9,r:3,ch:false,lp:false},
+  {s:2023,m:'Andrew',w:7,l:7,t:0,p:1459.34,r:2,ch:false,lp:false},
+  {s:2023,m:'Jim',w:5,l:9,t:0,p:1505.08,r:9,ch:false,lp:false},
+  {s:2023,m:'Tom',w:7,l:7,t:0,p:1445.96,r:8,ch:false,lp:false},
+  {s:2023,m:'Paul',w:6,l:8,t:0,p:1539.48,r:12,ch:false,lp:true},
+  {s:2023,m:'Corey',w:6,l:8,t:0,p:1418.68,r:10,ch:false,lp:false},
+  {s:2023,m:'T.C',w:8,l:6,t:0,p:1493.96,r:4,ch:false,lp:false},
+  {s:2023,m:'Tim',w:8,l:6,t:0,p:1482.66,r:6,ch:false,lp:false},
+  {s:2023,m:'Mastro',w:8,l:6,t:0,p:1414.6,r:5,ch:false,lp:false},
+  {s:2024,m:'Joseph',w:6,l:8,t:0,p:1508.06,r:9,ch:false,lp:false},
+  {s:2024,m:'T.C',w:6,l:8,t:0,p:1426.8,r:11,ch:false,lp:false},
+  {s:2024,m:'Brendan',w:7,l:7,t:0,p:1502.12,r:4,ch:false,lp:false},
+  {s:2024,m:'Jim',w:5,l:9,t:0,p:1349.48,r:8,ch:false,lp:false},
+  {s:2024,m:'Tim',w:6,l:8,t:0,p:1444.4,r:12,ch:false,lp:true},
+  {s:2024,m:'Corey',w:4,l:10,t:0,p:1384.82,r:10,ch:false,lp:false},
+  {s:2024,m:'Steve',w:8,l:6,t:0,p:1476.74,r:6,ch:false,lp:false},
+  {s:2024,m:'Tom',w:9,l:5,t:0,p:1561.5,r:3,ch:false,lp:false},
+  {s:2024,m:'Charlie',w:11,l:3,t:0,p:1726.58,r:2,ch:false,lp:false},
+  {s:2024,m:'Andrew',w:7,l:7,t:0,p:1632.14,r:1,ch:true,lp:false},
+  {s:2024,m:'Paul',w:7,l:7,t:0,p:1472.04,r:7,ch:false,lp:false},
+  {s:2024,m:'Mastro',w:8,l:6,t:0,p:1531.44,r:5,ch:false,lp:false},
+  {s:2025,m:'Joseph',w:8,l:6,t:0,p:1584.24,r:1,ch:true,lp:false},
+  {s:2025,m:'T.C',w:8,l:6,t:0,p:1645.42,r:5,ch:false,lp:false},
+  {s:2025,m:'Brendan',w:10,l:4,t:0,p:1654.44,r:4,ch:false,lp:false},
+  {s:2025,m:'Jim',w:3,l:11,t:0,p:1393.86,r:11,ch:false,lp:false},
+  {s:2025,m:'Tim',w:4,l:10,t:0,p:1328.6,r:10,ch:false,lp:false},
+  {s:2025,m:'Corey',w:8,l:6,t:0,p:1521.92,r:8,ch:false,lp:false},
+  {s:2025,m:'Steve',w:8,l:6,t:0,p:1604.58,r:3,ch:false,lp:false},
+  {s:2025,m:'Tom',w:1,l:13,t:0,p:1256.54,r:9,ch:false,lp:false},
+  {s:2025,m:'Charlie',w:9,l:5,t:0,p:1501.26,r:6,ch:false,lp:false},
+  {s:2025,m:'Paul',w:8,l:6,t:0,p:1519.72,r:7,ch:false,lp:false},
+  {s:2025,m:'Mastro',w:7,l:7,t:0,p:1335.02,r:12,ch:false,lp:true},
+  {s:2025,m:'Andrew',w:10,l:4,t:0,p:1578.28,r:2,ch:false,lp:false},
+];
+
+// ══════════════════════════════════════════════════
+//  ERA FILTER
+// ══════════════════════════════════════════════════
+const ERAS = {
+  all:    { label:'All Time',    start:2008, end:2025, desc:'2008 – Present' },
+  legacy: { label:'Legacy Era',  start:2015, end:2025, desc:'2015 – Present' },
+  modern: { label:'Modern Era',  start:2020, end:2025, desc:'2020 – Present' },
+};
+let currentEra = 'all';
+
+function FD(){ // filtered data
+  const {start,end}=ERAS[currentEra];
+  return DATA.filter(d=>d.s>=start&&d.s<=end);
+}
+function seasons(data){ return [...new Set(data.map(d=>d.s))].sort((a,b)=>a-b); }
+function managers(data){ return [...new Set(data.map(d=>d.m))].sort(); }
+
+function setEra(era){
+  currentEra=era;
+  activePills=new Set(); // reset to all on era change
+  document.querySelectorAll('.era-pill').forEach(el=>el.classList.remove('active'));
+  document.getElementById('era-'+era).classList.add('active');
+  document.getElementById('era-desc-text').textContent=ERAS[era].desc;
+  renderAll();
+}
+
+// ══════════════════════════════════════════════════
+//  CONSTANTS / COLORS
+// ══════════════════════════════════════════════════
+const COLORS={
+  Joseph:'#3b82f6',Charlie:'#ef4444',Tim:'#f59e0b',Steve:'#10b981',
+  'T.C':'#8b5cf6',Tom:'#06b6d4',Jim:'#f97316',Corey:'#84cc16',
+  Paul:'#ec4899',Brendan:'#14b8a6',Andrew:'#a78bfa',Mastro:'#fb923c'
+};
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function winPct(w,l,t){return (w+0.5*t)/((w+l+t)||1)}
+function fmt(n,dec=1){return parseFloat(n.toFixed(dec)).toLocaleString()}
+function pct(n){return (n*100).toFixed(1)+'%'}
+function color(m){return COLORS[m]||'#94a3b8'}
+function hex2rgba(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`
+}
+
+function getManagerStats(data){
+  const map={};
+  data.forEach(d=>{
+    if(!map[d.m]) map[d.m]={m:d.m,seasons:0,w:0,l:0,t:0,p:0,ch:0,lp:0,ranks:[]};
+    const x=map[d.m];
+    x.seasons++;x.w+=d.w;x.l+=d.l;x.t+=d.t;x.p+=d.p;
+    if(d.ch)x.ch++;if(d.lp)x.lp++;
+    x.ranks.push(d.r);
+  });
+  return Object.values(map).map(x=>({
+    ...x,
+    wpct:winPct(x.w,x.l,x.t),
+    avgPts:x.p/x.seasons,
+    avgRank:x.ranks.reduce((a,b)=>a+b,0)/x.ranks.length
+  }));
+}
+
+// ══════════════════════════════════════════════════
+//  CHART DEFAULTS
+// ══════════════════════════════════════════════════
+Chart.defaults.color='#94a3b8';
+Chart.defaults.borderColor='#334155';
+Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif';
+Chart.defaults.plugins.legend.display=false;
+const GRD={color:'rgba(51,65,85,.6)',drawBorder:false};
+let charts={};
+function killChart(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
+
+// ══════════════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════════════
+const TAB_IDX={overview:0,champions:1,standings:2,seasons:3,managers:4,records:5};
+function showTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.tab')[TAB_IDX[id]].classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+//  RENDER ALL (called on era change)
+// ══════════════════════════════════════════════════
+function renderAll(){
+  renderOverview();
+  renderChampions();
+  renderStandings();
+  renderSeasonSelect();
+  renderManagerSelect();
+  renderRecords();
+}
+
+// ══════════════════════════════════════════════════
+//  OVERVIEW
+// ══════════════════════════════════════════════════
+function renderOverview(){
+  const data=FD();
+  const ss=seasons(data);
+  const ms=managers(data);
+  const stats=getManagerStats(data);
+  const era=ERAS[currentEra];
+  const champ2025=data.find(d=>d.s===Math.max(...ss)&&d.ch);
+  const latestSeason=Math.max(...ss);
+  const topChamp=[...stats].sort((a,b)=>b.ch-a.ch)[0];
+  const topLP=[...stats].sort((a,b)=>b.lp-a.lp)[0];
+
+  document.getElementById('ov-title').textContent=`${era.label} Overview`;
+  document.getElementById('ov-sub').textContent=`${ss.length} seasons · ${ms.length} managers · ${era.desc.split('·')[0].trim()}`;
+
+  document.getElementById('overview-stats').innerHTML=`
+    <div class="stat-box">
+      <div class="stat-val">${ss.length}</div>
+      <div class="stat-lbl">Seasons</div>
+      <div class="stat-sub">${ss[0]} – ${ss[ss.length-1]}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${ms.length}</div>
+      <div class="stat-lbl">Managers</div>
+      <div class="stat-sub">in this era</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" style="font-size:26px">${champ2025?champ2025.m:'—'}</div>
+      <div class="stat-lbl">Latest Champion</div>
+      <div class="stat-sub">${latestSeason} season</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${topChamp.ch}</div>
+      <div class="stat-lbl">Most Titles</div>
+      <div class="stat-sub">${topChamp.m}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${topLP.lp}</div>
+      <div class="stat-lbl">Most Last Places</div>
+      <div class="stat-sub">${topLP.m} 💩</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" style="font-size:26px">${fmt(data.reduce((a,d)=>a+d.p,0)/data.length)}</div>
+      <div class="stat-lbl">Avg Pts / Team</div>
+      <div class="stat-sub">per season</div>
+    </div>
+  `;
+
+  // Championship bar
+  const champData=[...stats].sort((a,b)=>b.ch-a.ch).filter(x=>x.ch>0);
+  killChart('champ');
+  charts['champ']=new Chart(document.getElementById('champ-chart'),{
+    type:'bar',
+    data:{
+      labels:champData.map(x=>x.m),
+      datasets:[{data:champData.map(x=>x.ch),
+        backgroundColor:champData.map(x=>hex2rgba(color(x.m),.7)),
+        borderColor:champData.map(x=>color(x.m)),borderWidth:2,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{grid:GRD},y:{grid:GRD,ticks:{stepSize:1},min:0}},
+      plugins:{tooltip:{callbacks:{label:c=>`${c.raw} title${c.raw!==1?'s':''}`}}}
+    }
+  });
+
+  // Last place bar
+  const lpData=[...stats].sort((a,b)=>b.lp-a.lp).filter(x=>x.lp>0);
+  killChart('last');
+  charts['last']=new Chart(document.getElementById('last-chart'),{
+    type:'bar',
+    data:{
+      labels:lpData.map(x=>x.m),
+      datasets:[{data:lpData.map(x=>x.lp),
+        backgroundColor:lpData.map(()=>hex2rgba('#ef4444',.5)),
+        borderColor:'#ef4444',borderWidth:2,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{grid:GRD},y:{grid:GRD,ticks:{stepSize:1},min:0}},
+      plugins:{tooltip:{callbacks:{label:c=>`${c.raw} last place${c.raw!==1?'s':''}`}}}
+    }
+  });
+
+  // Avg pts line
+  const avgByYear=ss.map(s=>{
+    const rows=data.filter(d=>d.s===s);
+    return rows.reduce((a,d)=>a+d.p,0)/rows.length;
+  });
+  killChart('avgpts');
+  charts['avgpts']=new Chart(document.getElementById('avg-pts-chart'),{
+    type:'line',
+    data:{labels:ss,datasets:[{data:avgByYear,
+      borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.08)',
+      borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#f59e0b',tension:.3,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{grid:GRD},y:{grid:GRD,min:Math.min(...avgByYear)-50}},
+      plugins:{tooltip:{callbacks:{label:c=>`Avg: ${fmt(c.raw)} pts`}}}
+    }
+  });
+
+  // Recent champions
+  const recent=[...ss].reverse().slice(0,6);
+  document.getElementById('recent-champs').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+    ${recent.map(s=>{
+      const c=data.find(d=>d.s===s&&d.ch);
+      if(!c) return '';
+      return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;border-top:3px solid ${color(c.m)}">
+        <div style="font-size:11px;color:var(--text2);letter-spacing:.05em">${s}</div>
+        <div style="font-size:22px;margin:6px 0">🏆</div>
+        <div style="font-size:15px;font-weight:800;color:${color(c.m)}">${c.m}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">${c.w}–${c.l} · ${fmt(c.p)} pts</div>
+      </div>`;
+    }).join('')}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  CHAMPIONS
+// ══════════════════════════════════════════════════
+function renderChampions(){
+  const data=FD();
+  const ss=seasons(data);
+  const stats=getManagerStats(data).filter(x=>x.ch>0).sort((a,b)=>b.ch-a.ch);
+  document.getElementById('champ-sub').textContent=`Champions within the ${ERAS[currentEra].label.toLowerCase()} (${ss[0]}–${ss[ss.length-1]}).`;
+
+  // Podium
+  const top3=stats.slice(0,3);
+  const podOrder=[1,0,2];
+  const podClass=['pod pod-2','pod pod-1','pod pod-3'];
+  const podLabel=['🥈','🥇','🥉'];
+  document.getElementById('champ-podium').innerHTML=`
+    <div class="podium">
+      ${podOrder.map((i,vi)=>`
+        <div class="${podClass[vi]}">
+          <div class="pod-rank">${podLabel[vi]}</div>
+          <div class="pod-name" style="color:${top3[i]?color(top3[i].m):'#555'}">${top3[i]?top3[i].m:'—'}</div>
+          <div class="pod-count">${top3[i]?top3[i].ch+' title'+(top3[i].ch!==1?'s':''):''}</div>
+        </div>`).join('')}
+    </div>`;
+
+  document.getElementById('champ-leaderboard').innerHTML=`
+    <table>
+      <thead><tr><th>Manager</th><th>Championships</th><th>Seasons (era)</th><th>Last Place</th></tr></thead>
+      <tbody>
+      ${stats.map(x=>`
+        <tr>
+          <td><div class="mgr"><div class="dot" style="background:${color(x.m)}"></div>${x.m}</div></td>
+          <td>${'🏆'.repeat(x.ch)} <span style="color:var(--gold);font-weight:700">${x.ch}</span></td>
+          <td>${x.seasons}</td>
+          <td>${x.lp>0?`<span class="badge b-red">${x.lp}x</span>`:'<span style="color:var(--text3)">0</span>'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  document.getElementById('trophy-grid').innerHTML=ss.map(s=>{
+    const c=data.find(d=>d.s===s&&d.ch);
+    if(!c) return `<div class="trophy-card"><div class="trophy-year">${s}</div><div class="trophy-emoji">❓</div><div class="trophy-name">—</div></div>`;
+    return `<div class="trophy-card">
+      <div class="trophy-year">${s}</div>
+      <div class="trophy-emoji">🏆</div>
+      <div class="trophy-name" style="color:${color(c.m)}">${c.m}</div>
+      <div class="trophy-rec">${c.w}–${c.l}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  ALL-TIME STANDINGS
+// ══════════════════════════════════════════════════
+let stdSort={col:'ch',dir:-1};
+function renderStandings(){
+  const data=FD();
+  const ss=seasons(data);
+  const era=ERAS[currentEra];
+  document.getElementById('std-title').textContent=`${era.label} Standings`;
+  document.getElementById('std-sub').textContent=`${era.label} records (${ss[0]}–${ss[ss.length-1]}). Click headers to sort.`;
+  let stats=getManagerStats(data);
+  stats.sort((a,b)=>(a[stdSort.col]<b[stdSort.col]?-1:a[stdSort.col]>b[stdSort.col]?1:0)*stdSort.dir);
+
+  const cols=[
+    {k:'m',label:'Manager'},{k:'seasons',label:'Seasons'},
+    {k:'w',label:'W'},{k:'l',label:'L'},{k:'wpct',label:'Win%'},
+    {k:'p',label:'Total Pts'},{k:'avgPts',label:'Avg Pts'},
+    {k:'ch',label:'🏆 Titles'},{k:'lp',label:'💩 Last'},{k:'avgRank',label:'Avg Finish'},
+  ];
+  document.getElementById('standings-table').innerHTML=`
+    <table>
+      <thead><tr>${cols.map(c=>`<th onclick="sortStd('${c.k}')" class="${stdSort.col===c.k?(stdSort.dir===1?'sa':'sd'):''}">${c.label}</th>`).join('')}</tr></thead>
+      <tbody>
+      ${stats.map(x=>`
+        <tr>
+          <td><div class="mgr"><div class="dot" style="background:${color(x.m)}"></div><strong>${x.m}</strong></div></td>
+          <td>${x.seasons}</td>
+          <td style="color:#22c55e;font-weight:600">${x.w}</td>
+          <td style="color:#ef4444">${x.l}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span>${pct(x.wpct)}</span>
+              <div class="wbar" style="width:${Math.round(x.wpct*60)}px"></div>
+            </div>
+          </td>
+          <td>${fmt(x.p,0)}</td>
+          <td>${fmt(x.avgPts)}</td>
+          <td>${x.ch>0?`<span style="color:var(--gold);font-weight:700">${x.ch}</span>`:'<span style="color:var(--text3)">0</span>'}</td>
+          <td>${x.lp>0?`<span style="color:#ef4444">${x.lp}</span>`:'<span style="color:var(--text3)">0</span>'}</td>
+          <td>${fmt(x.avgRank,2)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+function sortStd(col){
+  stdSort.col===col?stdSort.dir*=-1:(stdSort.col=col,stdSort.dir=-1);
+  renderStandings();
+}
+
+// ══════════════════════════════════════════════════
+//  SEASON HISTORY
+// ══════════════════════════════════════════════════
+function renderSeasonSelect(){
+  const data=FD();
+  const ss=seasons(data);
+  const sel=document.getElementById('season-select');
+  const prev=sel.value;
+  sel.innerHTML=[...ss].reverse().map(s=>`<option value="${s}">${s} Season</option>`).join('');
+  // keep selection if still valid
+  if(prev&&ss.includes(parseInt(prev))) sel.value=prev;
+  renderSeason();
+}
+function renderSeason(){
+  const data=FD();
+  const s=parseInt(document.getElementById('season-select').value);
+  const rows=data.filter(d=>d.s===s).sort((a,b)=>a.r-b.r);
+  if(!rows.length){document.getElementById('season-table').innerHTML='<p style="padding:20px;color:var(--text2)">No data for this season in the selected era.</p>';return;}
+  document.getElementById('season-table').innerHTML=`
+    <table>
+      <thead><tr><th>Finish</th><th>Manager</th><th>W</th><th>L</th><th>T</th><th>Win%</th><th>Points For</th><th></th></tr></thead>
+      <tbody>
+      ${rows.map(d=>`
+        <tr class="${d.ch?'tr-champ':d.lp?'tr-last':''}">
+          <td style="font-weight:700;color:${d.ch?'var(--gold)':d.lp?'var(--red)':'var(--text2)'}">${d.r}</td>
+          <td><div class="mgr"><div class="dot" style="background:${color(d.m)}"></div><strong>${d.m}</strong></div></td>
+          <td style="color:#22c55e;font-weight:600">${d.w}</td>
+          <td style="color:#ef4444">${d.l}</td>
+          <td>${d.t}</td>
+          <td>${pct(winPct(d.w,d.l,d.t))}</td>
+          <td>${fmt(d.p)}</td>
+          <td>${d.ch?'<span class="badge b-gold">🏆 Champion</span>':''}${d.lp?'<span class="badge b-red">💩 Last Place</span>':''}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ══════════════════════════════════════════════════
+//  MANAGER PROFILES
+// ══════════════════════════════════════════════════
+function renderManagerSelect(){
+  const data=FD();
+  const ms=managers(data);
+  const sel=document.getElementById('mgr-select');
+  const prev=sel.value;
+  sel.innerHTML=ms.map(m=>`<option value="${m}">${m}</option>`).join('');
+  if(prev&&ms.includes(prev)) sel.value=prev;
+  else sel.value=ms[0];
+  renderManager();
+}
+function renderManager(){
+  const data=FD();
+  const m=document.getElementById('mgr-select').value;
+  const rows=data.filter(d=>d.m===m).sort((a,b)=>a.s-b.s);
+  if(!rows.length){document.getElementById('mgr-stats-strip').innerHTML='<p style="color:var(--text2)">No data for this manager in the selected era.</p>';return;}
+  const st=getManagerStats(data).find(x=>x.m===m);
+  const c=color(m);
+  document.getElementById('mgr-sub').textContent=`Stats filtered to ${ERAS[currentEra].label.toLowerCase()}.`;
+
+  document.getElementById('mgr-stats-strip').innerHTML=`
+    <div class="stat-box"><div class="stat-val">${st.seasons}</div><div class="stat-lbl">Seasons</div></div>
+    <div class="stat-box">
+      <div class="stat-val" style="color:#22c55e">${st.w}–${st.l}</div>
+      <div class="stat-lbl">Record</div>
+      <div class="stat-sub">${pct(st.wpct)} win rate</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" style="color:${c}">${st.ch}</div>
+      <div class="stat-lbl">Championships</div>
+      <div class="stat-sub">${st.ch>0?rows.filter(d=>d.ch).map(d=>d.s).join(', '):'None this era'}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${st.lp}</div>
+      <div class="stat-lbl">Last Places</div>
+      <div class="stat-sub">${st.lp>0?rows.filter(d=>d.lp).map(d=>d.s).join(', '):'Never last'}</div>
+    </div>
+    <div class="stat-box"><div class="stat-val" style="font-size:26px">${fmt(st.avgPts)}</div><div class="stat-lbl">Avg Pts / Season</div></div>
+    <div class="stat-box"><div class="stat-val" style="font-size:26px">${fmt(st.avgRank,2)}</div><div class="stat-lbl">Avg Finish Rank</div></div>
+  `;
+
+  killChart('mgrpts');
+  charts['mgrpts']=new Chart(document.getElementById('mgr-pts-chart'),{
+    type:'line',
+    data:{labels:rows.map(d=>d.s),datasets:[{data:rows.map(d=>d.p),
+      borderColor:c,backgroundColor:hex2rgba(c,.1),borderWidth:2.5,
+      pointBackgroundColor:rows.map(d=>d.ch?'#f59e0b':c),
+      pointRadius:rows.map(d=>d.ch?7:4),tension:.3,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{grid:GRD},y:{grid:GRD}},
+      plugins:{tooltip:{callbacks:{label:ctx=>{
+        const row=rows[ctx.dataIndex];
+        return `${fmt(ctx.raw)} pts${row.ch?' 🏆':row.lp?' 💩':''}`;
+      }}}}}
+  });
+
+  killChart('mgrrank');
+  charts['mgrrank']=new Chart(document.getElementById('mgr-rank-chart'),{
+    type:'line',
+    data:{labels:rows.map(d=>d.s),datasets:[{data:rows.map(d=>d.r),
+      borderColor:c,backgroundColor:hex2rgba(c,.08),borderWidth:2.5,
+      pointBackgroundColor:rows.map(d=>d.ch?'#f59e0b':d.lp?'#ef4444':c),
+      pointRadius:rows.map(d=>(d.ch||d.lp)?7:4),tension:.3,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{grid:GRD},y:{grid:GRD,ticks:{stepSize:1},min:1,max:Math.max(...rows.map(d=>d.r))+1}},
+      plugins:{tooltip:{callbacks:{label:ctx=>{
+        const row=rows[ctx.dataIndex];
+        return `Finished #${ctx.raw}${row.ch?' 🏆 Champion':row.lp?' 💩 Last':''}`;
+      }}}}}
+  });
+
+  document.getElementById('mgr-season-table').innerHTML=`
+    <table>
+      <thead><tr><th>Season</th><th>W</th><th>L</th><th>Win%</th><th>Points</th><th>Finish</th><th></th></tr></thead>
+      <tbody>
+      ${rows.map(d=>`
+        <tr class="${d.ch?'tr-champ':d.lp?'tr-last':''}">
+          <td style="font-weight:700">${d.s}</td>
+          <td style="color:#22c55e;font-weight:600">${d.w}</td>
+          <td style="color:#ef4444">${d.l}</td>
+          <td>${pct(winPct(d.w,d.l,d.t))}</td>
+          <td>${fmt(d.p)}</td>
+          <td style="font-weight:700;color:${d.ch?'var(--gold)':d.lp?'var(--red)':'inherit'}">#${d.r}</td>
+          <td>${d.ch?'<span class="badge b-gold">🏆 Champion</span>':''}${d.lp?'<span class="badge b-red">💩 Last</span>':''}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ══════════════════════════════════════════════════
+//  RECORDS
+// ══════════════════════════════════════════════════
+let activePills=new Set(Object.keys(COLORS));
+function renderRecords(){
+  const data=FD();
+  const ss=seasons(data);
+  const ms=managers(data);
+  const era=ERAS[currentEra];
+  document.getElementById('rec-sub').textContent=`Best, worst, and most memorable — ${era.label} (${ss[0]}–${ss[ss.length-1]}).`;
+
+  let bestWins=data[0],worstWins=data[0],highPts=data[0],lowPts=data[0];
+  data.forEach(d=>{
+    if(d.w>bestWins.w||(d.w===bestWins.w&&d.l<bestWins.l)) bestWins=d;
+    if(d.w<worstWins.w||(d.w===worstWins.w&&d.l>worstWins.l)) worstWins=d;
+    if(d.p>highPts.p) highPts=d;
+    if(d.p<lowPts.p) lowPts=d;
+  });
+
+  const stats=getManagerStats(data);
+  const mostChamp=[...stats].sort((a,b)=>b.ch-a.ch)[0];
+  const mostLP=[...stats].sort((a,b)=>b.lp-a.lp)[0];
+  const qualified=stats.filter(x=>x.seasons>=Math.min(3,ss.length));
+  const bestWpct=[...qualified].sort((a,b)=>b.wpct-a.wpct)[0];
+  const worstWpct=[...qualified].sort((a,b)=>a.wpct-b.wpct)[0];
+  const maxSeasons=Math.max(...stats.map(x=>x.seasons));
+  const mostSeasons=stats.filter(x=>x.seasons===maxSeasons);
+  const mostTotalPts=[...stats].sort((a,b)=>b.p-a.p)[0];
+
+  const champYears={};
+  data.filter(d=>d.ch).forEach(d=>{ if(!champYears[d.m]||d.s>champYears[d.m]) champYears[d.m]=d.s; });
+  const neverWon=ms.filter(m=>!champYears[m]);
+  const drought=ms.filter(m=>champYears[m]).map(m=>({m,lastWin:champYears[m],yrs:ss[ss.length-1]-champYears[m]})).sort((a,b)=>b.yrs-a.yrs)[0];
+
+  document.getElementById('records-grid').innerHTML=[
+    {icon:'🔥',lbl:'Best Single Season Record',val:`${bestWins.w}–${bestWins.l}`,det:`${bestWins.m}, ${bestWins.s} (${pct(winPct(bestWins.w,bestWins.l,bestWins.t))})`},
+    {icon:'😬',lbl:'Worst Single Season Record',val:`${worstWins.w}–${worstWins.l}`,det:`${worstWins.m}, ${worstWins.s}`},
+    {icon:'💥',lbl:'Highest Scoring Season',val:`${fmt(highPts.p)} pts`,det:`${highPts.m}, ${highPts.s}`},
+    {icon:'😴',lbl:'Lowest Scoring Season',val:`${fmt(lowPts.p)} pts`,det:`${lowPts.m}, ${lowPts.s}`},
+    {icon:'👑',lbl:'Most Championships',val:`${mostChamp.ch} title${mostChamp.ch!==1?'s':''}`,det:`${mostChamp.m} — ${data.filter(d=>d.m===mostChamp.m&&d.ch).map(d=>d.s).join(', ')}`},
+    {icon:'💩',lbl:'Most Last Place Finishes',val:`${mostLP.lp} time${mostLP.lp!==1?'s':''}`,det:`${mostLP.m} — ${data.filter(d=>d.m===mostLP.m&&d.lp).map(d=>d.s).join(', ')}`},
+    {icon:'📈',lbl:'Best Career Win% (3+ seasons)',val:pct(bestWpct.wpct),det:`${bestWpct.m} · ${bestWpct.w}–${bestWpct.l}`},
+    {icon:'📉',lbl:'Worst Career Win% (3+ seasons)',val:pct(worstWpct.wpct),det:`${worstWpct.m} · ${worstWpct.w}–${worstWpct.l}`},
+    {icon:'🗓️',lbl:'Most Seasons Played',val:`${maxSeasons} seasons`,det:mostSeasons.map(x=>x.m).join(', ')},
+    {icon:'💰',lbl:'Most Total Points',val:`${fmt(mostTotalPts.p,0)}`,det:`${mostTotalPts.m} over ${mostTotalPts.seasons} seasons`},
+    drought?{icon:'⏳',lbl:'Longest Title Drought',val:`${drought.yrs} yr${drought.yrs!==1?'s':''}`,det:`${drought.m} — last won ${drought.lastWin}`}:{icon:'⏳',lbl:'Longest Title Drought',val:'—',det:'Everyone won recently'},
+    {icon:'🚫',lbl:currentEra==='all'?'Never Won a Title':'No Title This Era',val:`${neverWon.length}`,det:neverWon.length>0?neverWon.join(', '):'Everyone has won this era!'},
+  ].map(r=>`<div class="rec"><div class="rec-icon">${r.icon}</div><div class="rec-lbl">${r.lbl}</div><div class="rec-val">${r.val}</div><div class="rec-det">${r.det}</div></div>`).join('');
+
+  renderWinPctChart(data,ss,ms);
+}
+
+function renderWinPctChart(data,ss,ms){
+  const pillsEl=document.getElementById('winpct-pills');
+  // sync activePills to only managers in current era
+  activePills=new Set([...activePills].filter(m=>ms.includes(m)));
+  if(activePills.size===0) ms.forEach(m=>activePills.add(m));
+
+  pillsEl.innerHTML=ms.map(m=>`
+    <button class="pill ${activePills.has(m)?'on':''}"
+      style="${activePills.has(m)?`background:${color(m)};border-color:${color(m)}`:'border-color:var(--border3)'}"
+      onclick="togglePill('${m}')">${m}</button>`).join('');
+
+  const datasets=ms.filter(m=>activePills.has(m)).map(m=>{
+    const rows=data.filter(d=>d.m===m).sort((a,b)=>a.s-b.s);
+    return {
+      label:m,
+      data:ss.map(s=>{const row=rows.find(d=>d.s===s);return row?Math.round(winPct(row.w,row.l,row.t)*100):null;}),
+      borderColor:color(m),backgroundColor:hex2rgba(color(m),.1),
+      borderWidth:2,pointRadius:3,pointBackgroundColor:color(m),tension:.3,spanGaps:false
+    };
+  });
+
+  killChart('winpct');
+  charts['winpct']=new Chart(document.getElementById('winpct-chart'),{
+    type:'line',
+    data:{labels:ss,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      scales:{x:{grid:GRD},y:{grid:GRD,ticks:{callback:v=>v+'%'},min:0,max:100}},
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#94a3b8',boxWidth:12,padding:12}}}
+    }
+  });
+}
+function togglePill(m){
+  activePills.has(m)?activePills.delete(m):activePills.add(m);
+  const data=FD(); renderWinPctChart(data,seasons(data),managers(data));
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+renderAll();
+</script>
+</body>
+</html>
